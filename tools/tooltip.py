@@ -8,6 +8,7 @@ Without a font file it uses the built-in 5x7 font. With a TTF pixel font
 (for example the free "Minecraft" font by Craftron Gaming on DaFont) only
 the drawn pixels go into the SVGs, never the font file itself.
 """
+import re
 import sys
 from pathlib import Path
 
@@ -198,11 +199,63 @@ def runs(pixels):
                 start = prev = x
 
 
+class Cycle:
+    """A line that ends in a word that keeps changing. Between words the text
+    scrambles like Minecraft's obfuscated (&k) formatting, then settles."""
+
+    def __init__(self, prefix, colour, words, hold=2.2, scrambles=4, step=0.07, seed=7):
+        import random
+        self.prefix, self.colour, self.words = prefix, colour, words
+        rnd = random.Random(seed)
+        by_adv = {}
+        for ch in G:
+            by_adv.setdefault(FONT.advance(ch), []).append(ch)
+
+        def scramble(word):
+            return "".join(ch if ch == ' ' else rnd.choice(by_adv.get(FONT.advance(ch), [ch])) for ch in word)
+
+        self.frames, t = [], 0.0          # (text, start, end) in seconds
+        for i, word in enumerate(words):
+            self.frames.append((word, t, t + hold)); t += hold
+            nxt = words[(i + 1) % len(words)]
+            for _ in range(scrambles):
+                self.frames.append((scramble(nxt), t, t + step)); t += step
+        self.total = t
+
+    def segs(self, text):
+        return parse(f"&{self.colour}{text}")
+
+    def plain(self):
+        return re.sub(r"&.", "", self.prefix) + ", ".join(self.words)
+
+
+def advance_of(segs):
+    return sum(FONT.advance(ch) + (FONT.K if bold and ch != ' ' else 0)
+               for text, _, bold in segs for ch in text)
+
+
+def paths_for(pix, K):
+    out = []
+    shadow_px = [(x + K, y + K, shadow(c)) for x, y, c in pix]
+    for layer in (shadow_px, pix):
+        paths = {}
+        for x, y, rw, col in runs(layer):
+            paths.setdefault(col, []).append(f"M{x} {y}h{rw}v1h-{rw}z")
+        for col, d in paths.items():
+            out.append(f'<path fill="#{col}" d="{"".join(d)}"/>')
+    return out
+
+
 def tooltip(lines, title, desc, min_width=0, scale=3):
     """Geometry is Minecraft's, in Minecraft pixels times K font units."""
     K = FONT.K
-    segs = [parse(l) for l in lines]
-    w = max(min_width, max(line_width(s) for s in segs))
+    segs = [parse(l.prefix if isinstance(l, Cycle) else l) for l in lines]
+    widths = [line_width(s) for s in segs]
+    for s, l in zip(segs, lines):
+        if isinstance(l, Cycle):
+            off = advance_of(s)
+            widths += [off + line_width(l.segs(text)) for text, _, _ in l.frames]
+    w = max(min_width, max(widths))
     h = 8 * K + (len(lines) - 1) * 10 * K + (2 * K if len(lines) > 1 else 0)
     # Text origin; the tooltip extends 4px left/up and 4px right/down.
     ox, oy = 4 * K, 4 * K
@@ -225,22 +278,28 @@ def tooltip(lines, title, desc, min_width=0, scale=3):
     rect(ox - 3 * K, oy - 3 * K, w + 6 * K, K, "5000FF", "0.31")
     rect(ox - 3 * K, oy + h + 2 * K, w + 6 * K, K, "28007F", "0.31")
 
-    pix = []
-    for i, s in enumerate(segs):
+    pix, style = [], ""
+    for i, (s, l) in enumerate(zip(segs, lines)):
         y = oy + i * 10 * K + (2 * K if i > 0 else 0)
         pix.extend(glyph_pixels(s, ox, y))
-    shadow_px = [(x + K, y + K, shadow(c)) for x, y, c in pix]
-    for layer in (shadow_px, pix):
-        paths = {}
-        for x, y, rw, col in runs(layer):
-            paths.setdefault(col, []).append(f"M{x} {y}h{rw}v1h-{rw}z")
-        for col, d in paths.items():
-            r.append(f'<path fill="#{col}" d="{"".join(d)}"/>')
+        if isinstance(l, Cycle):
+            x = ox + advance_of(s)
+            css = [f".f{{opacity:0;animation:{l.total:.2f}s step-end infinite}}.f0{{opacity:1}}"]
+            for n, (text, start, end) in enumerate(l.frames):
+                a, b = 100 * start / l.total, 100 * end / l.total
+                frames = ("0%{opacity:1}" if n == 0 else f"0%{{opacity:0}}{a:.3f}%{{opacity:1}}")
+                frames += f"{b:.3f}%{{opacity:0}}" if b < 99.999 else "100%{opacity:1}"
+                css.append(f".f{n}{{animation-name:k{n}}}@keyframes k{n}{{{frames}}}")
+                group = paths_for(list(glyph_pixels(l.segs(text), x, y)), K)
+                r.append(f'<g class="f f{n}">{"".join(group)}</g>')
+            css.append("@media (prefers-reduced-motion:reduce){.f{animation:none}}")
+            style = "<style>" + "".join(css) + "</style>"
+    r.extend(paths_for(pix, K))
 
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W * scale // K}" height="{H * scale // K}" '
         f'viewBox="0 0 {W} {H}" shape-rendering="crispEdges" role="img" aria-labelledby="t d">'
-        f'<title id="t">{title}</title><desc id="d">{desc}</desc>'
+        f'<title id="t">{title}</title><desc id="d">{desc}</desc>{style}'
         '<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1">'
         '<stop offset="0" stop-color="#5000FF" stop-opacity="0.31"/>'
         '<stop offset="1" stop-color="#28007F" stop-opacity="0.31"/>'
@@ -249,15 +308,15 @@ def tooltip(lines, title, desc, min_width=0, scale=3):
 
 
 def plain(lines):
-    import re
-    return " ".join(re.sub(r"&.", "", l).strip() for l in lines if re.sub(r"&.", "", l).strip())
+    texts = (l.plain() if isinstance(l, Cycle) else re.sub(r"&.", "", l).strip() for l in lines)
+    return " ".join(t for t in texts if t)
 
 
-CARDS = {
+def build_cards():
+    return {
     "noah": [
         "&6&lNoah &8(NoaxH)",
-        "&7Makes Minecraft plugins, websites",
-        "&7and strange experiments.",
+        Cycle("&7I make: ", "e", ["Minecraft plugins", "websites", "unique experiments", "tools"]),
         "",
         "&7Java V",
         "&7JavaScript IV",
@@ -304,12 +363,14 @@ CARDS = {
         "&9Dutch and English",
         "&8github:noahenvic/rc-cup-template",
     ],
-}
+    }
+
 
 if __name__ == "__main__":
     if len(sys.argv) > 2:
         sys.path.insert(0, str(Path(__file__).parent))
         FONT = TTFFont(sys.argv[2])
+    CARDS = build_cards()
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     project_width = max(line_width(parse(l)) for k, ls in CARDS.items() if k != "noah" for l in ls)
