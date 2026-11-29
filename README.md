@@ -1,4 +1,4 @@
-<img align="right" width="408" src="assets/items/noah.svg" alt="Minecraft item tooltip: Noah (NoaxH). I make: Minecraft plugins, websites, unique experiments, tools. Java V, JavaScript IV, Python III, Luau II. When on GitHub: 126,000 lines open-sourced." />
+<img align="right" width="371" src="assets/items/noah.svg" alt="Minecraft item tooltip: Noah (NoaxH). I make: Minecraft plugins, websites, unique experiments, tools. I can help with: your projects, bug fixing, AI. Java V, JavaScript IV, Python III, Luau II. When on GitHub: 126,000 lines open-sourced." />
 
 ### Hi, I'm Noah
 

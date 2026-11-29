@@ -200,33 +200,56 @@ def runs(pixels):
 
 
 class Cycle:
-    """A line that ends in a word that keeps changing. Between words the text
-    scrambles like Minecraft's obfuscated (&k) formatting, then settles."""
+    """A line that keeps changing. phases is [(phrase, [words])]: the phrase
+    stays while its words rotate, then the whole line switches to the next
+    phrase. Every change scrambles like Minecraft's obfuscated (&k) text."""
 
-    def __init__(self, prefix, colour, words, hold=2.2, scrambles=4, step=0.07, seed=7):
+    prefix = ""                           # nothing on this line is static
+
+    def __init__(self, phases, colour="e", phrase_colour="7",
+                 hold=2.2, scrambles=4, step=0.07, seed=7):
         import random
-        self.prefix, self.colour, self.words = prefix, colour, words
+        self.phases, self.colour, self.phrase_colour = phases, colour, phrase_colour
         rnd = random.Random(seed)
         by_adv = {}
         for ch in G:
             by_adv.setdefault(FONT.advance(ch), []).append(ch)
 
-        def scramble(word):
-            return "".join(ch if ch == ' ' else rnd.choice(by_adv.get(FONT.advance(ch), [ch])) for ch in word)
+        def scramble(text):
+            return "".join(ch if ch == ' ' else rnd.choice(by_adv.get(FONT.advance(ch), [ch])) for ch in text)
 
-        self.frames, t = [], 0.0          # (text, start, end) in seconds
-        for i, word in enumerate(words):
-            self.frames.append((word, t, t + hold)); t += hold
-            nxt = words[(i + 1) % len(words)]
+        seq = [(phrase, word) for phrase, words in phases for word in words]
+        self.frames, t = [], 0.0          # (line, start, end) in seconds
+        # Each distinct piece (a phrase or a word at its x offset) is drawn
+        # once and shown during one or more time windows.
+        self.pieces = {}                  # (text, x) -> [[start, end], ...]
+
+        def show(phrase, word, start, end):
+            self.frames.append((self.line(phrase, word), start, end))
+            word_x = advance_of(parse(f"&{phrase_colour}{phrase} "))
+            for key in ((f"&{phrase_colour}{phrase}", 0), (f"&{colour}{word}", word_x)):
+                wins = self.pieces.setdefault(key, [])
+                if wins and abs(wins[-1][1] - start) < 1e-9:
+                    wins[-1][1] = end
+                else:
+                    wins.append([start, end])
+
+        for i, (phrase, word) in enumerate(seq):
+            show(phrase, word, t, t + hold); t += hold
+            nphrase, nword = seq[(i + 1) % len(seq)]
             for _ in range(scrambles):
-                self.frames.append((scramble(nxt), t, t + step)); t += step
+                shown = nphrase if nphrase == phrase else scramble(nphrase)
+                show(shown, scramble(nword), t, t + step); t += step
         self.total = t
 
+    def line(self, phrase, word):
+        return f"&{self.phrase_colour}{phrase} &{self.colour}{word}"
+
     def segs(self, text):
-        return parse(f"&{self.colour}{text}")
+        return parse(text)
 
     def plain(self):
-        return re.sub(r"&.", "", self.prefix) + ", ".join(self.words)
+        return " ".join(f"{phrase} {', '.join(words)}." for phrase, words in self.phases)
 
 
 def advance_of(segs):
@@ -284,14 +307,20 @@ def tooltip(lines, title, desc, min_width=0, scale=3):
         pix.extend(glyph_pixels(s, ox, y))
         if isinstance(l, Cycle):
             x = ox + advance_of(s)
-            css = [f".f{{opacity:0;animation:{l.total:.2f}s step-end infinite}}.f0{{opacity:1}}"]
-            for n, (text, start, end) in enumerate(l.frames):
-                a, b = 100 * start / l.total, 100 * end / l.total
-                frames = ("0%{opacity:1}" if n == 0 else f"0%{{opacity:0}}{a:.3f}%{{opacity:1}}")
-                frames += f"{b:.3f}%{{opacity:0}}" if b < 99.999 else "100%{opacity:1}"
-                css.append(f".f{n}{{animation-name:k{n}}}@keyframes k{n}{{{frames}}}")
-                group = paths_for(list(glyph_pixels(l.segs(text), x, y)), K)
-                r.append(f'<g class="f f{n}">{"".join(group)}</g>')
+            # Pieces visible at t=0 are visible without animation too, which
+            # is what reduced-motion visitors and non-animating viewers see.
+            css = [f".f{{opacity:0;animation:{l.total:.2f}s step-end infinite}}.v{{opacity:1}}"]
+            for n, ((text, dx), wins) in enumerate(l.pieces.items()):
+                pct = lambda sec: f"{100 * sec / l.total:.3f}%"
+                kf = "0%{opacity:1}" if wins[0][0] == 0 else "0%{opacity:0}"
+                for start, end in wins:
+                    if start > 0:
+                        kf += f"{pct(start)}{{opacity:1}}"
+                    kf += f"{pct(end)}{{opacity:0}}" if end < l.total - 1e-9 else "100%{opacity:1}"
+                css.append(f".f{n}{{animation-name:k{n}}}@keyframes k{n}{{{kf}}}")
+                group = paths_for(list(glyph_pixels(l.segs(text), x + dx, y)), K)
+                cls = "f f%d%s" % (n, " v" if wins[0][0] == 0 else "")
+                r.append(f'<g class="{cls}">{"".join(group)}</g>')
             css.append("@media (prefers-reduced-motion:reduce){.f{animation:none}}")
             style = "<style>" + "".join(css) + "</style>"
     r.extend(paths_for(pix, K))
@@ -316,7 +345,10 @@ def build_cards():
     return {
     "noah": [
         "&6&lNoah &8(NoaxH)",
-        Cycle("&7I make: ", "e", ["Minecraft plugins", "websites", "unique experiments", "tools"]),
+        Cycle([
+            ("I make:", ["Minecraft plugins", "websites", "unique experiments", "tools"]),
+            ("I can help with:", ["your projects", "bug fixing", "AI"]),
+        ]),
         "",
         "&7Java V",
         "&7JavaScript IV",
