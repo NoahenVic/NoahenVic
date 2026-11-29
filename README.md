@@ -1,55 +1,20 @@
-<div align="center">
+<img align="right" width="408" src="assets/items/noah.svg" alt="Minecraft item tooltip: Noah (NoaxH). Makes Minecraft plugins, websites and strange experiments. Java V, JavaScript IV, Python III, Luau II. When on GitHub: 126,000 lines open-sourced." />
 
-<img src="./assets/noaxh-cli.svg" width="100%" alt="NoaxH CLI-inspired developer workspace: About, stack, projects and workflow" />
+### Hi, I'm Noah
 
-<br />
+I make Minecraft plugins, websites and strange experiments, mostly in Java and JavaScript.
 
-<a href="https://github.com/NoahenVic"><img src="https://komarev.com/ghpvc/?username=NoahenVic&label=profile%20views&color=c27d4e&style=flat-square" alt="Profile views" /></a>
-<a href="https://www.youtube.com/@NoaxhEXE"><img src="https://img.shields.io/badge/YouTube-NoaxhEXE-9f4e3e?style=flat-square&logo=youtube&logoColor=white" alt="YouTube channel" /></a>
+My biggest project is **ShotzokCore**, the plugin that ran the ShotSurvival Minecraft server. The server closed in October 2026, so I made the code free and open source. Now anyone can run it on their own server or build their own version of it.
 
-</div>
+I also make videos on YouTube as [NoaxhEXE](https://www.youtube.com/@NoaxhEXE) and [Luau.Invincible](https://youtube.com/@luau.invincible).
 
-### `> whoami`
+<br clear="right" />
 
-I'm **Noah**, also known as **NoaxH**. I build experimental software, Minecraft server systems, unusual codecs and websites that feel considered rather than thrown together.
+### Things I made
 
-I like ideas that sound slightly unreasonable, especially when I can make them work.
+<a href="https://github.com/ShotSurvival/ShotzokCore"><img width="414" src="assets/items/shotzokcore.svg" alt="ShotzokCore: the plugin that ran ShotSurvival. Menus, cash, homes, a Discord bot and about 30 other parts. Free and open source (GPL-3.0)." /></a>
+<a href="https://github.com/NoahenVic/BASE985161"><img width="414" src="assets/items/base985161.svg" alt="BASE985161: turns any file into text, using 985,161 different symbols. Works in Python and JavaScript. Fully reversible." /></a>
+<a href="https://github.com/NoahenVic/BASE262144"><img width="414" src="assets/items/base262144.svg" alt="BASE262144: the same idea with 262,144 symbols. Each one holds 18 bits. Looks like an alien alphabet. Comes with a draft spec." /></a>
+<a href="https://github.com/NoahenVic/RC-CUP-Template"><img width="414" src="assets/items/rc-cup.svg" alt="RC Cup Template: a website template for RC Cup teams. All text lives in JSON, so you never touch the HTML. Dutch and English." /></a>
 
-### `> ls ./projects --featured`
-
-| Project | What it is |
-| :--- | :--- |
-| **[BASE985161](https://github.com/NoahenVic/BASE985161)** | A reversible binary-to-text codec built around **985,161 Unicode symbols**, with Python and JavaScript implementations. |
-| **[RC-CUP Template](https://github.com/NoahenVic/RC-CUP-Template)** | A website template for competitive teams and communities, with JSON-managed content and multilingual support. |
-| **[BASE262144](https://github.com/NoahenVic/BASE262144)** | Another experiment in encoding and data representation. |
-| **[ShotSurvival](https://www.shotsurvival.net)** | Custom Minecraft server framework and systems development. |
-
-### `> cat ~/stack.toml`
-
-```toml
-[languages]
-main = ["Java", "JavaScript", "Python"]
-web = ["HTML", "CSS", "Node.js"]
-
-[environment]
-os = "Windows + Ubuntu / WSL2"
-editor = "Visual Studio Code"
-
-[interests]
-focus = ["Backend", "Minecraft", "Web", "Experiments"]
-```
-
-### `> cat ~/principles.md`
-
-```text
-01  Build things that actually work.
-02  Keep the code understandable.
-03  Care about the small details.
-04  Experiment, break things, refine, ship.
-```
-
-<div align="center">
-
-<sub><a href="https://github.com/NoahenVic">GitHub</a> · <a href="https://www.youtube.com/@NoaxhEXE">NoaxhEXE</a> · <a href="https://youtube.com/@luau.invincible">Luau.Invincible</a></sub>
-
-</div>
+Also: [Clicker](https://github.com/NoahenVic/Clicker), a small Roblox game built with Rojo.
