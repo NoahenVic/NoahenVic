@@ -368,6 +368,15 @@ def build_cards():
         "&9Free and open source (GPL-3.0)",
         "&8github:shotsurvival/shotzokcore",
     ],
+    "swiftbridge": [
+        "&3SwiftBridge",
+        "&7Builds iPhone apps from Windows,",
+        "&7on GitHub's Macs. No Mac needed.",
+        "&7Has a live simulator prototype.",
+        "",
+        "&9Free and open source (MIT)",
+        "&8github:noahenvic/swiftbridge",
+    ],
     "base985161": [
         "&bBASE985161",
         "&7Turns any file into text, using",
